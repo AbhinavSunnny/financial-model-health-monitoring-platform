@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      FINANCIAL_MODEL_DB_PATH: ${{ runner.temp }}/financial-model-health-ci.sqlite
+      FINANCIAL_MODEL_DB_PATH: ${{ github.workspace }}/financial-model-health-ci.sqlite
       PYTHONDONTWRITEBYTECODE: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
