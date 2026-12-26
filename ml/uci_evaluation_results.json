@@ -1,0 +1,73 @@
+{
+  "dataset": "uci_credit_card.xls",
+  "dataset_type": "public_historical_research_data",
+  "dataset_rows": 30000,
+  "model": "RandomForestClassifier",
+  "random_state": 42,
+  "train_rows": 24000,
+  "test_rows": 6000,
+  "feature_count": 19,
+  "features": [
+    "LIMIT_BAL",
+    "PAY_0",
+    "PAY_2",
+    "PAY_3",
+    "PAY_4",
+    "PAY_5",
+    "PAY_6",
+    "BILL_AMT1",
+    "BILL_AMT2",
+    "BILL_AMT3",
+    "BILL_AMT4",
+    "BILL_AMT5",
+    "BILL_AMT6",
+    "PAY_AMT1",
+    "PAY_AMT2",
+    "PAY_AMT3",
+    "PAY_AMT4",
+    "PAY_AMT5",
+    "PAY_AMT6"
+  ],
+  "accuracy": 0.777,
+  "precision": 0.4964720974983964,
+  "recall": 0.5832705350414469,
+  "f1_score": 0.5363825363825364,
+  "roc_auc": 0.7718523138986798,
+  "confusion_matrix": [
+    [
+      3888,
+      785
+    ],
+    [
+      553,
+      774
+    ]
+  ],
+  "classification_report": {
+    "0": {
+      "precision": 0.8754784958342715,
+      "recall": 0.8320136956986947,
+      "f1-score": 0.8531928900592495,
+      "support": 4673.0
+    },
+    "1": {
+      "precision": 0.4964720974983964,
+      "recall": 0.5832705350414469,
+      "f1-score": 0.5363825363825364,
+      "support": 1327.0
+    },
+    "accuracy": 0.777,
+    "macro avg": {
+      "precision": 0.685975296666334,
+      "recall": 0.7076421153700707,
+      "f1-score": 0.6947877132208929,
+      "support": 6000.0
+    },
+    "weighted avg": {
+      "precision": 0.7916549140689871,
+      "recall": 0.777,
+      "f1-score": 0.7831250001710831,
+      "support": 6000.0
+    }
+  }
+}
