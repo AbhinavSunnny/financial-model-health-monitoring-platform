@@ -118,6 +118,8 @@ jobs:
           exit "$checker_status"
 
       - name: Validate Docker Compose configuration
+        env:
+          GRAFANA_ADMIN_PASSWORD: "ci-validation-only-not-a-real-secret"
         run: docker compose config --quiet
 
       - name: Build API Docker image
