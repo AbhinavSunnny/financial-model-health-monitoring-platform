@@ -1,4 +1,4 @@
-name: CI - Tests and Performance Smoke
+name: CI - Tests, Performance and Docker Build
 
 on:
   push:
@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   test-and-performance:
-    name: Unit tests and read-only API smoke test
+    name: Unit tests, read-only API smoke test and Docker build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       FINANCIAL_MODEL_DB_PATH: ${{ github.workspace }}/financial-model-health-ci.sqlite
       PYTHONDONTWRITEBYTECODE: "1"
@@ -117,6 +117,15 @@ jobs:
 
           exit "$checker_status"
 
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build API Docker image
+        run: docker build --file Dockerfile.api --tag financial-model-health-api:ci .
+
+      - name: Build dashboard Docker image
+        run: docker build --file Dockerfile.dashboard --tag financial-model-health-dashboard:ci .
+
       - name: Stop API and collect logs
         if: always()
         shell: bash
@@ -135,7 +144,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: phase12-ci-performance-reports
+          name: phase13-ci-performance-and-docker-reports
           path: reports/
           if-no-files-found: warn
           retention-days: 14

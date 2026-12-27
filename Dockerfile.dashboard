@@ -1,0 +1,21 @@
+# Streamlit user interface container; calls the API over the Compose network.
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+
+WORKDIR /app
+COPY requirements-dashboard-docker.txt ./requirements-dashboard-docker.txt
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir -r requirements-dashboard-docker.txt
+
+RUN groupadd --system --gid 10001 appuser \
+    && useradd --system --uid 10001 --gid appuser --create-home --shell /usr/sbin/nologin appuser \
+    && chown -R appuser:appuser /app /home/appuser
+
+COPY --chown=appuser:appuser dashboard/app.py ./dashboard/app.py
+
+USER appuser
+EXPOSE 8501

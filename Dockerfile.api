@@ -1,0 +1,25 @@
+# FastAPI model-serving and monitoring container.
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    FINANCIAL_MODEL_DB_PATH=/var/lib/financial-model-health/predictions_uci.db
+
+WORKDIR /app
+COPY requirements-api-docker.txt ./requirements-api-docker.txt
+RUN python -m pip install --no-cache-dir --upgrade pip \
+    && python -m pip install --no-cache-dir -r requirements-api-docker.txt
+
+RUN groupadd --system --gid 10001 appuser \
+    && useradd --system --uid 10001 --gid appuser --create-home --shell /usr/sbin/nologin appuser \
+    && mkdir -p /var/lib/financial-model-health /app \
+    && chown -R appuser:appuser /var/lib/financial-model-health /app /home/appuser
+
+COPY --chown=appuser:appuser app ./app
+COPY --chown=appuser:appuser monitoring ./monitoring
+COPY --chown=appuser:appuser ml/models/uci_credit_default_random_forest.joblib ./ml/models/uci_credit_default_random_forest.joblib
+COPY --chown=appuser:appuser data/uci_credit_card_baseline.csv ./data/uci_credit_card_baseline.csv
+
+USER appuser
+EXPOSE 8002

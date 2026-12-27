@@ -1,0 +1,15 @@
+.git/
+.github/
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.DS_Store
+.env
+.env.*
+*.db
+*.sqlite
+*.sqlite3
+backups/
+reports/
+*.log
