@@ -25,3 +25,7 @@ backups/
 
 # Local backup copies
 *.backup
+
+.env
+.env.*
+!.env.example

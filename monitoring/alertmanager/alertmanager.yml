@@ -1,0 +1,17 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: local-review
+  group_by:
+    - alertname
+    - severity
+    - component
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  # Alerts are retained and visible in the Alertmanager UI. No outbound
+  # email/chat/webhook destination is configured in this local-first phase.
+  - name: local-review

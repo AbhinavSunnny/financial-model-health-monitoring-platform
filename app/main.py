@@ -8,7 +8,7 @@ import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 
 from app.database import (
     get_connection, get_prediction_count, get_recent_predictions,
@@ -31,7 +31,20 @@ HTTP_REQUESTS = Counter("http_requests_total", "Total HTTP requests", ["method"]
 HTTP_REQUEST_DURATION = Histogram("http_request_duration_seconds", "HTTP request duration", ["method"])
 HTTP_ERRORS = Counter("http_errors_total", "HTTP errors", ["method", "status_code"])
 PREDICTIONS_TOTAL = Counter("financial_predictions_total", "Total predictions", ["prediction"])
+SERVICE_HEALTH = Gauge(
+    "financial_model_service_health",
+    "1 when the model artifact and database health checks both pass, otherwise 0",
+)
+MODEL_ARTIFACT_HEALTH = Gauge(
+    "financial_model_model_artifact_available",
+    "1 when the expected trained model artifact exists, otherwise 0",
+)
+DATABASE_HEALTH = Gauge(
+    "financial_model_database_health",
+    "1 when the prediction audit database is reachable, otherwise 0",
+)
 _model = None
+
 
 def get_model():
     global _model
@@ -41,9 +54,11 @@ def get_model():
         _model = joblib.load(MODEL_PATH)
     return _model
 
+
 @app.on_event("startup")
 async def startup_event():
     initialize_database()
+
 
 @app.middleware("http")
 async def request_logging_middleware(request: Request, call_next):
@@ -64,6 +79,7 @@ async def request_logging_middleware(request: Request, call_next):
             HTTP_ERRORS.labels(method=request.method, status_code=str(response.status_code)).inc()
     return response
 
+
 @app.get("/health")
 async def health_check():
     model_available = MODEL_PATH.exists()
@@ -76,6 +92,9 @@ async def health_check():
         logger.exception("Database health check failed")
 
     healthy = model_available and database_available
+    MODEL_ARTIFACT_HEALTH.set(1 if model_available else 0)
+    DATABASE_HEALTH.set(1 if database_available else 0)
+    SERVICE_HEALTH.set(1 if healthy else 0)
     return {
         "status": "healthy" if healthy else "degraded",
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -86,6 +105,7 @@ async def health_check():
         "database": "configured" if database_available else "unavailable",
         "database_status": "healthy" if database_available else "unavailable",
     }
+
 
 @app.post("/predict", response_model=PredictionResponse)
 async def predict(payload: PredictionRequest, request: Request):
@@ -117,6 +137,7 @@ async def predict(payload: PredictionRequest, request: Request):
         logger.exception("Prediction failed request_id=%s", request.state.request_id)
         raise HTTPException(status_code=500, detail="Prediction could not be completed.")
 
+
 @app.get("/predictions")
 async def prediction_history(
     limit: int = Query(default=100, ge=1, le=5000),
@@ -125,6 +146,7 @@ async def prediction_history(
     """List recent prediction audit records for the user interface and reports."""
     records = search_predictions(limit=limit, request_id=request_id)
     return {"count": len(records), "records": records}
+
 
 @app.get("/monitoring/summary")
 async def monitoring_summary(limit: int = Query(default=500, ge=1, le=5000)):
@@ -137,9 +159,11 @@ async def monitoring_summary(limit: int = Query(default=500, ge=1, le=5000)):
         "drift": assess_drift(records),
     }
 
+
 @app.get("/monitoring/data-quality")
 async def monitoring_data_quality(limit: int = Query(default=500, ge=1, le=5000)):
     return assess_data_quality(get_recent_predictions(limit))
+
 
 @app.get("/monitoring/drift")
 async def monitoring_drift(limit: int = Query(default=500, ge=1, le=5000)):
@@ -147,6 +171,7 @@ async def monitoring_drift(limit: int = Query(default=500, ge=1, le=5000)):
         return assess_drift(get_recent_predictions(limit))
     except (FileNotFoundError, ValueError) as exc:
         raise HTTPException(status_code=503, detail=str(exc))
+
 
 @app.get("/metrics", include_in_schema=False)
 async def metrics():
